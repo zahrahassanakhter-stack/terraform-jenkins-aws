@@ -22,26 +22,51 @@ pipeline {
 
         stage('Terraform Init') {
             steps {
-                bat 'terraform init'
-            }
-        }
-
-        stage('Terraform Validate') {
-            steps {
-                bat 'terraform validate'
-            }
-        }
-
-        stage('Terraform Plan') {
-            steps {
-                bat 'terraform plan'
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'gitlab-terraform-state',
+                        usernameVariable: 'TF_HTTP_USERNAME',
+                        passwordVariable: 'TF_HTTP_PASSWORD'
+                    )
+                ]) {
+                    withEnv([
+                        'TF_HTTP_ADDRESS=https://gitlab.com/api/v4/projects/89669205/terraform/state/terraform-jenkins',
+                        'TF_HTTP_LOCK_ADDRESS=https://gitlab.com/api/v4/projects/89669205/terraform/state/terraform-jenkins/lock',
+                        'TF_HTTP_LOCK_METHOD=POST',
+                        'TF_HTTP_UNLOCK_ADDRESS=https://gitlab.com/api/v4/projects/89669205/terraform/state/terraform-jenkins/lock',
+                        'TF_HTTP_UNLOCK_METHOD=DELETE',
+                        'TF_HTTP_RETRY_WAIT_MIN=5'
+                    ]) {
+                        bat 'terraform init -reconfigure'
+                        bat 'terraform validate'
+                        bat 'terraform plan -out=tfplan'
+                    }
+                }
             }
         }
 
         stage('Terraform Apply') {
             steps {
-                input message: 'Do you want to create the AWS EC2 instance?'
-                bat 'terraform apply -auto-approve'
+                input message: 'Do you want to apply the Terraform configuration?'
+
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'gitlab-terraform-state',
+                        usernameVariable: 'TF_HTTP_USERNAME',
+                        passwordVariable: 'TF_HTTP_PASSWORD'
+                    )
+                ]) {
+                    withEnv([
+                        'TF_HTTP_ADDRESS=https://gitlab.com/api/v4/projects/89669205/terraform/state/terraform-jenkins',
+                        'TF_HTTP_LOCK_ADDRESS=https://gitlab.com/api/v4/projects/89669205/terraform/state/terraform-jenkins/lock',
+                        'TF_HTTP_LOCK_METHOD=POST',
+                        'TF_HTTP_UNLOCK_ADDRESS=https://gitlab.com/api/v4/projects/89669205/terraform/state/terraform-jenkins/lock',
+                        'TF_HTTP_UNLOCK_METHOD=DELETE',
+                        'TF_HTTP_RETRY_WAIT_MIN=5'
+                    ]) {
+                        bat 'terraform apply -auto-approve tfplan'
+                    }
+                }
             }
         }
     }

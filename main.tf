@@ -1,22 +1,24 @@
 
 terraform {
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 6.0"
-    }
+  required_version = ">= 1.4.0"
+}
+
+resource "terraform_data" "pipeline_demo" {
+  input = {
+    project       = "Terraform-Jenkins-GitLab"
+    backend       = "GitLab HTTP Remote State"
+    cloud_service = "No AWS resources required"
   }
 }
 
-provider "aws" {
-  region = "us-east-1"
+output "project_name" {
+  value = terraform_data.pipeline_demo.output.project
 }
 
-resource "aws_instance" "terraform_ec2" {
-  ami           = "ami-0c02fb55956c7d316"
-  instance_type = "t2.micro"
+output "backend_type" {
+  value = terraform_data.pipeline_demo.output.backend
+}
 
-  tags = {
-    Name = "Terraform-Jenkins-EC2"
-  }
+output "cloud_service" {
+  value = terraform_data.pipeline_demo.output.cloud_service
 }
