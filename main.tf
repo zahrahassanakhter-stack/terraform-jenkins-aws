@@ -8,7 +8,9 @@ resource "terraform_data" "pipeline_demo" {
     project       = "Terraform-Jenkins-GitLab"
     backend       = "GitLab HTTP Remote State"
     cloud_service = "No AWS resources required"
-  }
+  }git add main.tf Jenkinsfile
+git commit -m "Update Terraform and Jenkins pipeline"
+git push origin main
 }
 
 output "project_name" {
